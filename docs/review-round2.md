@@ -214,3 +214,31 @@ adb logcat -d | findstr ChatDemoShell
 node device-eval.cjs snippets/seed200.js
 node device-eval.cjs snippets/measure-open.js
 ```
+---
+
+## 9. 第三轮补充：屏幕适配、语言与本地试用
+
+### 9.1 屏幕适配矩阵
+
+用 db shell wm size / wm density 模拟不同机型（同一套 APK，无单独资源）：
+
+| 宽度 | 分辨率 / 密度 | 布局 | 横向溢出 |
+|---|---|---|---|
+| 320 dp | 720×1280 / 360 | 手机单栏，深度思考/智能搜索折叠为纯图标 | 0 px |
+| 360 dp | 1080×1920 / 480 | 手机单栏 | 0 px |
+| 411 dp | 1080×2400 / 420 | 手机单栏（默认） | 0 px |
+| 673 dp | 1768×2208 / 420 | 仍单栏（断点在 768） | 0 px |
+| 800 dp | 1600×2560 / 320 | 桌面双栏：侧边栏 + 会话区 | 0 px |
+
+结论：断点由 chat-demo 的 `min-width: 768px` 控制；窄屏把开关文案隐藏、只留图标，
+没有出现裁切或横向滚动。截图见 `docs/screenshot-320dp.png` / `docs/screenshot-800dp.png`。
+
+### 9.2 语言
+
+默认语言改为**简体中文**（不再跟随系统语言），设置 → 通用设置 → 语言可切 English。
+改动在 `web/src/services/settings.ts` 的 `initialLocale()`，已有用户保存的选择优先。
+
+### 9.3 本地试用
+
+`run-emulator.ps1` 启动带窗口的 AVD（鼠标=手指），并自动安装、打开 release APK。
+注意：AVD 已存在时脚本不会重建，聊天记录保留。
