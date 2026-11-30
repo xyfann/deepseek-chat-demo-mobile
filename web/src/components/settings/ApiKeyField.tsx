@@ -4,6 +4,8 @@ import { useSettings } from '../../services/settings.js'
 import { hasNativeShell } from '../../services/nativeShell.js'
 import { useIsMobile } from '../../app/viewport.js'
 import { IconButton } from '../base/IconButton.js'
+import { showToast } from '../base/toastState.js'
+import { closeSettings } from './settingsDialogState.js'
 import { useApiKeyForm } from './useApiKeyForm.js'
 import { useTranslate } from '../../i18n/index.js'
 import styles from './Settings.module.css'
@@ -12,7 +14,13 @@ import styles from './Settings.module.css'
 export const useApiKeyEditor = () => {
   const apiKey = useSettings((state) => state.apiKey)
   const [editing, setEditing] = useState(false)
-  const form = useApiKeyForm(() => setEditing(false))
+  const form = useApiKeyForm(() => {
+    setEditing(false)
+    // 保存成功要有明确反馈并离开设置：否则用户看不出是否成功，
+    // 且弹层内容会因为输入框换成掩码而上移，容易误点到下面的「上传」
+    showToast({ key: 'apiKeySaved' })
+    closeSettings()
+  })
   return { apiKey, editing, setEditing, form, showInput: !apiKey || editing }
 }
 

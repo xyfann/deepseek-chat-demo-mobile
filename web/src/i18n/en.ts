@@ -110,6 +110,7 @@ export const en = {
   apiKeyVerifying: 'Verifying...',
   confirm: 'Confirm',
   apiKeyInvalid: 'Invalid API Key. Please check it and try again.',
+  apiKeySaved: 'API Key saved',
   apiKeyVerificationFailed: 'Verification failed: {message}',
   historyImport: 'Import chat history',
   historyImportConfirm: 'Import',

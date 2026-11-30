@@ -105,6 +105,7 @@ export const zh = {
   apiKeyVerifying: '正在验证...',
   confirm: '确定',
   apiKeyInvalid: 'API Key 无效，请检查后重试',
+  apiKeySaved: 'API Key 已保存',
   apiKeyVerificationFailed: '校验失败：{message}',
   historyImport: '导入历史对话',
   historyImportConfirm: '确认导入',
