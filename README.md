@@ -5,9 +5,16 @@
 
 - 应用名：**DeepSeek chat-demo-mobile App**
 - 包名：`com.chatdemo.mobile`
+- 版本：1.0.1（versionCode 2）
 - 语言：**默认简体中文**（设置里可切换 English），不跟随系统语言
 - 屏幕：320–800 dp 宽度实测（见 §5），≥768 dp 自动切桌面双栏布局
 - 形态：纯本地静态资源（无自有后端），直连 `https://api.deepseek.com`
+
+## 下载
+
+- 最新 APK：<https://github.com/xyfann/deepseek-chat-demo-mobile/releases/latest>
+- 手机安装后先进「设置」填自己的 API Key（加密保存在系统密钥库）
+- 需要「安装未知应用」权限；升级覆盖安装即可，聊天记录保留
 
 ```
 deepseek-chat-demo-mobile/
