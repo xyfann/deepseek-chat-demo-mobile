@@ -111,6 +111,7 @@ public final class MainActivity extends Activity {
         configureWebView();
         applyChrome(isNightMode());
         webView.loadUrl(START_URL);
+        Log.i(TAG, "startup: loadUrl");
         content.postDelayed(this::hideSplash, SPLASH_TIMEOUT_MS);
     }
 
@@ -194,6 +195,7 @@ public final class MainActivity extends Activity {
             return;
         }
         splashHidden = true;
+        Log.i(TAG, "startup: splash hidden");
         View view = splash;
         if (view == null) {
             return;
@@ -479,6 +481,7 @@ public final class MainActivity extends Activity {
 
         @Override
         public void onPageFinished(WebView view, String url) {
+            Log.i(TAG, "startup: page finished");
             // 兜底：JS 迟迟没发 ready 时也要撤掉启动图
             if (content != null && !splashHidden) {
                 content.postDelayed(MainActivity.this::hideSplash, 4000L);
