@@ -1,0 +1,20 @@
+# 构建产物
+dist/
+web/dist/
+web/node_modules/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+# 由 build.ps1 从 web/dist 同步进来的静态资源，不入库
+android/app/src/main/assets/www/
+
+# 本地签名（含密码，绝不能提交）
+android/keystore/
+android/keystore.properties
+
+# 编辑器 / 系统
+.idea/
+*.iml
+.DS_Store
+Thumbs.db

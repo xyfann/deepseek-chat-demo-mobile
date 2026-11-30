@@ -1,0 +1,16 @@
+# 统一换行，避免 Windows/Linux 往返产生噪音 diff
+* text=auto eol=lf
+
+# Windows 脚本保持 CRLF（PowerShell 5.1 对本机编码敏感）
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# 二进制
+*.png binary
+*.jpg binary
+*.jks binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.apk binary
