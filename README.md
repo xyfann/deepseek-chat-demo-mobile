@@ -16,6 +16,7 @@
 | 📱 **安卓手机原生 App** | 不是"浏览器套壳网页"。单 Activity、边到边、返回键、状态栏/手势条/键盘避让、Keystore 存 Key、崩溃自愈、后台冻结算已知限制，都按原生 App 处理 |
 | 🎯 **与官方 App 同源同体感** | Web 层直接 fork 官方开源项目 chat-demo，交互、文案、思考过程、联网引用、附件读图、朗读都是官方那套；我们只改「手机端该改的」19 个文件（见[差异表](#与上游-chat-demo-的差异)） |
 | 🔧 **支持自定义模型** | 设置里可开启自定义：Base URL、独立 API Key、模型（flash / v4-pro）。默认仍是官方地址 + `deepseek-flash`，不折腾也能直接用 |
+| 💳 **给小白的两块拼图** | 没有 Key？设置里就有 4 步申请教程 + 一键打开开放平台；有 Key？自动显示**账户余额**（可手动刷新），余额不足一眼就知道 |
 
 ## 截图
 
@@ -27,7 +28,7 @@
 |---|---|
 | <img src="docs/screenshot-custom-model.png" width="260" /> | <img src="docs/screenshot-about.png" width="260" /> |
 
-首次安装进「设置 → 数据管理」填 Key：<img src="docs/screenshot-firstrun.png" width="180" />
+首次打开就有引导，不用去外面找教程：<img src="docs/screenshot-firstrun.png" width="220" />
 
 ## 使用场景
 
@@ -61,13 +62,17 @@
 
 - 最新 APK：<https://github.com/xyfann/deepseek-chat-demo-mobile/releases/latest>
 - 需要允许「安装未知应用」；升级**覆盖安装**即可，聊天记录和 Key 都保留
-- 当前版本 **1.2.1**（versionCode 6），包名 `com.dswhale.chat`
+- 当前版本 **1.3.0**（versionCode 7），包名 `com.dswhale.chat`
 
 ## 首次使用
 
 1. 打开 App → 自动弹「设置 → 数据管理」
 2. 粘贴你的 API Key → 点「确定」（会先用 `GET /models` 校验，不产生费用）
-3. 回到欢迎页就能聊了；Key 加密存进 Android Keystore，网页侧不落盘
+3. 保存后下方会自动显示**账户余额**（`GET /user/balance`），点右边的刷新可以重查；余额不足或 Key 失效会直接提示
+4. 回到欢迎页就能聊了；Key 加密存进 Android Keystore，网页侧不落盘
+
+> 没有 Key？设置里就有 4 步教程（注册 → 创建 API key → 复制 `sk-` 字符串 → 粘贴），点「打开 DeepSeek 开放平台」直接跳转。
+> API 按用量计费，和 App 会员是两套计费，余额在开放平台充值。
 
 > 想让模型能联网，输入框底部打开「智能搜索」；想看思考过程，打开「深度思考」。
 
@@ -150,6 +155,7 @@ SDK / Gradle 位置可用 `-AndroidSdk` / `-Gradle` 指定，或设 `ANDROID_HOM
 |---|---|---|
 | `src/services/nativeShell.ts` | 新增 | 桥接：消息通道 / 同步回退 / 缓存统计与清理 / 主题同步 / 版本号 |
 | `src/services/updates.ts` | 新增 | 读 GitHub Releases 最新版本并比较 |
+| `src/services/balance.ts` | 新增 | 查询账户余额（`GET /user/balance`，8 秒超时，失败只说失败） |
 | `src/services/settings.ts` | 默认中文；`apiKey` 走 Keystore；自定义模型（Base URL / Key / 模型） | Key 不写 localStorage；支持自建端点 |
 | `src/services/chat/drafts.ts` | 草稿落 localStorage | 进程被回收不丢已输入文字 |
 | `src/services/api/errors.ts` / `chat/store.ts` | 上下文超限映射为中文提示 | 给出可执行建议 |

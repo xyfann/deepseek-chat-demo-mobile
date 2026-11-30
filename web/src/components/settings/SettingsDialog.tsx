@@ -1,11 +1,12 @@
 import clsx from 'clsx'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   IconDarkOutline16,
   IconDataOutline16,
   IconDownloadOutline16,
   IconFollowsystemOutline16,
   IconInfoOutline16,
+  IconRefreshOutline16,
   IconLightOutline16,
   IconLoadingOutline16,
   IconSettingsOutline16,
@@ -38,9 +39,11 @@ import {
 import { useTranslate, type TranslationKey, type TranslationMessage } from '../../i18n/index.js'
 import { hasNativeShell, nativeCache, nativeVersion } from '../../services/nativeShell.js'
 import { compareVersions, fetchLatestRelease, RELEASE_PAGE } from '../../services/updates.js'
-import { normalizeBaseUrl } from '../../services/settings.js'
+import { activeApiKey, normalizeBaseUrl } from '../../services/settings.js'
+import { currencySymbol, fetchBalance, type Balance } from '../../services/balance.js'
 import { formatBytes } from '../../utils/format.js'
 import { Button } from '../base/Button.js'
+import { IconButton } from '../base/IconButton.js'
 import { Modal } from '../base/Modal.js'
 import { Select } from '../base/Select.js'
 import { showToast } from '../base/toastState.js'
@@ -126,6 +129,8 @@ const SettingsContent = ({
               <ApiKeyField editor={apiKeyEditor} />
               {/* 移动端的「确定」紧跟在 Key 输入框下方，避免滚到底部去点 */}
               {isMobile ? <ApiKeyConfirm editor={apiKeyEditor} /> : null}
+              <BalanceCell />
+              <ApiKeyGuide />
               <CustomModelSetting />
               <ImportHistory historyImport={historyImport} disabled={historyBusy} />
               <ExportHistory disabled={historyBusy} />
@@ -796,6 +801,111 @@ const AboutSection = () => {
         }
       />
     </>
+  )
+}
+
+const API_KEY_PLATFORM_URL = 'https://platform.deepseek.com/api_keys'
+
+/** 账户余额：有 Key 时自动查一次，点刷新可重查；失败只提示不打扰 */
+const BalanceCell = () => {
+  const t = useTranslate()
+  const apiKey = useSettings((state) => state.apiKey)
+  const customEnabled = useSettings((state) => state.customModelEnabled)
+  const customBaseUrl = useSettings((state) => state.customBaseUrl)
+  const [status, setStatus] = useState<'idle' | 'loading' | 'ok' | 'fail'>('idle')
+  const [balance, setBalance] = useState<Balance | null>(null)
+
+  const load = useCallback(async () => {
+    if (!activeApiKey()) {
+      setBalance(null)
+      setStatus('idle')
+      return
+    }
+    setStatus('loading')
+    const result = await fetchBalance()
+    setBalance(result)
+    setStatus(result ? 'ok' : 'fail')
+  }, [])
+
+  useEffect(() => {
+    void load()
+  }, [load, apiKey, customEnabled, customBaseUrl])
+
+  if (!apiKey) {
+    return null
+  }
+
+  const symbol = balance ? currencySymbol(balance.currency) : ''
+  const text =
+    status === 'loading'
+      ? t('balanceLoading')
+      : status === 'fail'
+        ? t('balanceFailed')
+        : balance
+          ? `${symbol}${balance.total}`
+          : ''
+
+  return (
+    <div className={clsx(styles.cell, styles.row)}>
+      <div className={styles.text}>
+        <div className={styles.label}>{t('balanceLabel')}</div>
+        <div className={clsx(styles.description, status === 'fail' && styles.error)}>
+          {text}
+          {balance && !balance.available ? ` ${t('balanceUnavailable')}` : ''}
+        </div>
+      </div>
+      <IconButton
+        icon={<IconRefreshOutline16 />}
+        tooltip={t('balanceRefresh')}
+        disabled={status === 'loading'}
+        onClick={() => void load()}
+      />
+    </div>
+  )
+}
+
+/**
+ * 小白引导：没有 Key 时默认展开，讲清楚去哪里申请、怎么填。
+ * 已保存 Key 后默认收起，不占地方。
+ */
+const ApiKeyGuide = () => {
+  const t = useTranslate()
+  const apiKey = useSettings((state) => state.apiKey)
+  const [open, setOpen] = useState(!apiKey)
+
+  return (
+    <div className={styles.guide}>
+      <button
+        type="button"
+        className={styles.guideToggle}
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        <IconInfoOutline16 />
+        <span className={styles.guideTitle}>{t('apiKeyGuideTitle')}</span>
+        <span className={styles.guideChevron}>
+          {open ? t('apiKeyGuideCollapse') : t('apiKeyGuideExpand')}
+        </span>
+      </button>
+      {open ? (
+        <div className={styles.guideBody}>
+          <ol className={styles.guideSteps}>
+            <li>{t('apiKeyGuideStep1')}</li>
+            <li>{t('apiKeyGuideStep2')}</li>
+            <li>{t('apiKeyGuideStep3')}</li>
+            <li>{t('apiKeyGuideStep4')}</li>
+          </ol>
+          <Button
+            variant="outlined"
+            size="s"
+            onClick={() => window.open(API_KEY_PLATFORM_URL, '_blank', 'noopener,noreferrer')}
+          >
+            {t('apiKeyGuideOpen')}
+          </Button>
+          <p className={styles.guideNote}>{t('apiKeyGuideNote')}</p>
+        </div>
+      ) : null}
+    </div>
   )
 }
 
