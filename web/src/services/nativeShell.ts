@@ -27,6 +27,9 @@ type LegacyShell = {
   getApiKey(): string
   saveApiKey(apiKey: string): void
   clearApiKey(): void
+  getCustomApiKey(): string
+  saveCustomApiKey(apiKey: string): void
+  clearCustomApiKey(): void
   cacheSize(): string
   clearCache(): string
   version(): string
@@ -75,6 +78,14 @@ const request = (method: string, params?: string): Promise<string | null> => {
       case 'clearApiKey':
         legacyShell.clearApiKey()
         return Promise.resolve(null)
+      case 'getCustomApiKey':
+        return Promise.resolve(legacyShell.getCustomApiKey() || null)
+      case 'setCustomApiKey':
+        legacyShell.saveCustomApiKey(params ?? '')
+        return Promise.resolve(null)
+      case 'clearCustomApiKey':
+        legacyShell.clearCustomApiKey()
+        return Promise.resolve(null)
       case 'cacheSize':
         return Promise.resolve(legacyShell.cacheSize())
       case 'clearCache':
@@ -113,6 +124,9 @@ export const nativeKeyStore = {
   read: () => request('getApiKey'),
   save: (apiKey: string) => request('setApiKey', apiKey),
   clear: () => request('clearApiKey'),
+  readCustom: () => request('getCustomApiKey'),
+  saveCustom: (apiKey: string) => request('setCustomApiKey', apiKey),
+  clearCustom: () => request('clearCustomApiKey'),
 }
 
 /** 通知原生壳：首屏已渲染，可以收起启动图 */

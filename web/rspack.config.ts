@@ -19,7 +19,7 @@ const cssLoader = {
 /**
  * 生产构建的 CSP（仅 WebView/浏览器加载本地资源时生效）。
  * - script-src 'self'：禁止内联脚本与 eval，配合"只加载本地资产"把 XSS 提权面压到最小；
- * - connect-src 只放行 DeepSeek API：即使页面被注入脚本，也无法把 API Key 发到第三方；
+ * - connect-src 放行 https：默认只用到 DeepSeek / GitHub，自定义模型可指向其他兼容服务；
  * - img-src 放行 https:：搜索结果站点图标、Markdown 图片来自外网；
  * - style-src 'unsafe-inline'：React 内联样式与 Mermaid/KaTeX 生成的 <style>。
  */
@@ -31,7 +31,7 @@ const CSP = [
   "font-src 'self' data:",
   "media-src 'self' blob: data:",
   "worker-src 'self' blob:",
-  "connect-src 'self' https://api.deepseek.com https://api.github.com",
+  "connect-src 'self' https: https://api.deepseek.com https://api.github.com",
   "frame-src 'none'",
   "object-src 'none'",
   "base-uri 'none'",

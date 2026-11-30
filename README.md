@@ -10,7 +10,7 @@
 |---|---|
 | 应用名（中文） | **DS鱼聊** |
 | 应用名（英文/工程） | chat-demo-mobile（包名 `com.dswhale.chat`，仓库名保持英文） |
-| 版本 | 1.1.0（versionCode 4） |
+| 版本 | 1.2.0（versionCode 5） |
 | 语言 | **默认简体中文**，设置里可切 English |
 | 屏幕 | 320–800 dp 实测（见 §5），≥768 dp 自动双栏 |
 | 形态 | 纯本地静态资源（无自有后端），直连 `https://api.deepseek.com` |
@@ -168,7 +168,7 @@ git diff --no-index web/src/app/App.tsx .upstream/src/chat-demo-main/src/app/App
 | `src/services/api/errors.ts` | 新增 `isContextOverflow()` | 上下文超限给出可执行提示 |
 | `src/services/chat/store.ts` | 超限错误映射为中文提示 | 同上 |
 | `src/components/messages/MessageList.tsx` + `.module.css` | 只挂载最近 60 条 + 「显示更早」 | 长会话首屏不卡 |
-| `src/components/settings/SettingsDialog.tsx` | 清除缓存 / 关于（版本、检查更新、非官方声明） | 可维护、可自查 |
+| `src/components/settings/SettingsDialog.tsx` | 清除缓存 / 关于 / 自定义模型（Key、Base URL、模型） | 可维护、可自查、可换端点 |
 | `src/components/settings/ApiKeyField.tsx` | 固定长度掩码 + 保存反馈 + 确定按钮位置 | 不暴露长度、避免误触「上传」 |
 | `src/components/settings/settingsDialogState.ts` | 增加「关于」分组 | 同上 |
 | `src/components/base/icons.tsx` | 新增 `IconInfoOutline16` | 关于页图标 |
@@ -187,7 +187,7 @@ git diff --no-index web/src/app/App.tsx .upstream/src/chat-demo-main/src/app/App
 
 ## 6. 验证记录
 
-**产物**：`dist/chat-demo-mobile-release.apk`，2.76 MB，SHA256 `4D382B73…5223EC`（v1.1.0）。
+**产物**：`dist/chat-demo-mobile-release.apk`，2.76 MB，SHA256 `6ED5935B…8BD78BE3`（v1.2.0）。
 
 第二轮复查（稳定性 / 性能 / 数据 / 清理）的完整结论、实测数字与复现命令见
 [**docs/review-round2.md**](docs/review-round2.md)。
@@ -278,3 +278,18 @@ git diff --no-index web/src/app/App.tsx .upstream/src/chat-demo-main/src/app/App
 
 `web/` 继承上游 chat-demo 的 MIT 许可（见 `web/LICENSE`），构建产物中会附带一份。
 原生壳代码同样以 MIT 发布。
+---
+
+## 10. 自定义模型（v1.2.0）
+
+设置 → 通用设置 → 自定义模型：
+
+| 开关状态 | 行为 |
+|---|---|
+| 关闭（默认） | 一律用官方地址 `https://api.deepseek.com` + `deepseek-flash` |
+| 开启 | 展开三项：**Base URL**（默认官方地址）、**自定义 API Key**（可选，留空沿用主 Key）、**模型**（deepseek-flash / deepseek-v4-pro） |
+
+- 自定义 Key 与主 Key 分开加密保存在 Android Keystore（`custom_api_key` 字段），不写 localStorage
+- Base URL 会做规范化（去空格与结尾斜杠，只接受 http/https，非法回退官方地址）
+- 自定义模式会把 CSP 的 `connect-src` 放宽到任意 https（否则无法访问自建端点）；默认模式仍只放行 DeepSeek 与 GitHub
+- 语音（ASR/TTS）始终走官方地址，不跟随自定义 Base URL

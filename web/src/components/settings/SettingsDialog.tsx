@@ -22,16 +22,23 @@ import { useChatStore } from '../../services/chat/store.js'
 import { regionCodes, getRegionName, provinces } from '../../services/location.js'
 import {
   isChineseBrowser,
+  setCustomApiKey,
+  setCustomBaseUrl,
+  setCustomModel,
+  setCustomModelEnabled,
   setLocale,
   setLocation,
   setThemePreference,
   setTtsVoice,
   useSettings,
+  DEFAULT_BASE_URL,
+  type ChatModelId,
   type ThemePreference,
 } from '../../services/settings.js'
 import { useTranslate, type TranslationKey, type TranslationMessage } from '../../i18n/index.js'
 import { hasNativeShell, nativeCache, nativeVersion } from '../../services/nativeShell.js'
 import { compareVersions, fetchLatestRelease, RELEASE_PAGE } from '../../services/updates.js'
+import { normalizeBaseUrl } from '../../services/settings.js'
 import { formatBytes } from '../../utils/format.js'
 import { Button } from '../base/Button.js'
 import { Modal } from '../base/Modal.js'
@@ -111,6 +118,7 @@ const SettingsContent = ({
               <LocaleSetting />
               <TtsVoiceSetting />
               <LocationSetting />
+              <CustomModelSetting />
             </>
           ) : section === 'about' ? (
             <AboutSection />
@@ -787,6 +795,121 @@ const AboutSection = () => {
           </Button>
         }
       />
+    </>
+  )
+}
+
+/**
+ * 自定义模型：关闭时一律走官方地址 + deepseek-flash；
+ * 开启后展开 Base URL / 自定义 Key / 模型三项，默认值仍是官方地址与 flash。
+ */
+const CustomModelSetting = () => {
+  const t = useTranslate()
+  const enabled = useSettings((state) => state.customModelEnabled)
+  const baseUrl = useSettings((state) => state.customBaseUrl)
+  const model = useSettings((state) => state.customModel)
+  const customApiKey = useSettings((state) => state.customApiKey)
+  const [urlDraft, setUrlDraft] = useState(baseUrl)
+  const [keyDraft, setKeyDraft] = useState('')
+
+  useEffect(() => setUrlDraft(baseUrl), [baseUrl])
+
+  return (
+    <>
+      <SettingCell
+        label={t('customModel')}
+        description={t('customModelDescription')}
+        status={null}
+        action={
+          <button
+            type="button"
+            role="switch"
+            aria-checked={enabled}
+            aria-label={t('customModel')}
+            className={clsx(styles.switch, enabled && styles.switchOn)}
+            onClick={() => setCustomModelEnabled(!enabled)}
+          />
+        }
+      />
+      {enabled ? (
+        <>
+          <SettingCell
+            className={styles.stack}
+              label={t('customBaseUrl')}
+            description={t('customBaseUrlDescription')}
+            status={null}
+            action={
+              <input
+                className={styles.textField}
+                value={urlDraft}
+                spellCheck={false}
+                autoComplete="off"
+                placeholder={DEFAULT_BASE_URL}
+                onChange={(event) => setUrlDraft(event.target.value)}
+                onBlur={() => {
+                  setCustomBaseUrl(urlDraft)
+                  setUrlDraft(normalizeBaseUrl(urlDraft))
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') {
+                    event.currentTarget.blur()
+                  }
+                }}
+              />
+            }
+          />
+          <SettingCell
+            className={styles.stack}
+              label={t('customApiKey')}
+            description={
+              customApiKey ? t('customApiKeySaved') : t('customApiKeyDescription')
+            }
+            status={null}
+            action={
+              <input
+                className={styles.textField}
+                type="password"
+                value={keyDraft}
+                autoComplete="off"
+                spellCheck={false}
+                placeholder={customApiKey ? '••••••••' : t('customApiKeyPlaceholder')}
+                onChange={(event) => setKeyDraft(event.target.value)}
+                onBlur={() => {
+                  const value = keyDraft.trim()
+                  if (!value) {
+                    return
+                  }
+                  setCustomApiKey(value)
+                  setKeyDraft('')
+                  showToast({ key: 'apiKeySaved' })
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') {
+                    event.currentTarget.blur()
+                  }
+                }}
+              />
+            }
+          />
+          <SettingCell
+            className={styles.stack}
+              label={t('customModelName')}
+            description={t('customModelNameDescription')}
+            status={null}
+            action={
+              <Select<ChatModelId>
+                value={model}
+                ariaLabel={t('customModelName')}
+                options={[
+                  { value: 'deepseek-flash', label: t('modelFlash') },
+                  { value: 'deepseek-v4-pro', label: t('modelPro') },
+                ]}
+                onChange={setCustomModel}
+              />
+            }
+          />
+        </>
+      ) : null}
     </>
   )
 }

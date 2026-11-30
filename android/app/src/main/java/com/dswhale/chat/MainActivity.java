@@ -309,6 +309,21 @@ public final class MainActivity extends Activity {
                     sendReply(reply, replyId, true, null);
                 });
                 return;
+            case "getCustomApiKey":
+                runOnKeyThread(() -> sendReply(reply, replyId, true, keyStore.getCustom()));
+                return;
+            case "setCustomApiKey":
+                runOnKeyThread(() -> {
+                    keyStore.saveCustom(paramValue);
+                    sendReply(reply, replyId, true, null);
+                });
+                return;
+            case "clearCustomApiKey":
+                runOnKeyThread(() -> {
+                    keyStore.clearCustom();
+                    sendReply(reply, replyId, true, null);
+                });
+                return;
             case "cacheSize":
                 runOnKeyThread(() -> sendReply(reply, replyId, true, String.valueOf(cacheSizeBytes())));
                 return;
@@ -818,6 +833,21 @@ public final class MainActivity extends Activity {
         @JavascriptInterface
         public void clearApiKey() {
             keyStore.clear();
+        }
+
+        @JavascriptInterface
+        public String getCustomApiKey() {
+            return keyStore.getCustom();
+        }
+
+        @JavascriptInterface
+        public void saveCustomApiKey(String apiKey) {
+            keyStore.saveCustom(apiKey);
+        }
+
+        @JavascriptInterface
+        public void clearCustomApiKey() {
+            keyStore.clearCustom();
         }
 
         @JavascriptInterface

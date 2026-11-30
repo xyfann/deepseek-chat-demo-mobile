@@ -8,7 +8,13 @@ export type Locale = 'zh-CN' | 'en-US'
 /** 主题偏好；默认跟随系统 */
 export type ThemePreference = 'light' | 'dark' | 'system'
 
-/** 本机设置，存 localStorage：API Key、语言、主题、位置、朗读音色、深度思考与智能搜索开关、侧边栏收起状态 */
+/** 可选模型：默认 flash，可切 pro */
+export type ChatModelId = 'deepseek-flash' | 'deepseek-v4-pro'
+
+/** 官方 API 地址；自定义模型默认也用它 */
+export const DEFAULT_BASE_URL = 'https://api.deepseek.com'
+
+/** 本机设置，存 localStorage：API Key、语言、主题、位置、朗读音色、开关、自定义模型 */
 type Settings = {
   apiKey: string | null
   locale: Locale
@@ -18,6 +24,14 @@ type Settings = {
   thinking: boolean
   search: boolean
   siderCollapsed: boolean
+  /** 自定义模型总开关：关闭时一律走官方地址 + deepseek-flash */
+  customModelEnabled: boolean
+  /** 自定义 API 地址（不含结尾斜杠） */
+  customBaseUrl: string
+  /** 自定义模型 */
+  customModel: ChatModelId
+  /** 自定义 API Key；为空表示沿用上面的主 Key */
+  customApiKey: string | null
 }
 
 const KEYS = {
@@ -29,6 +43,10 @@ const KEYS = {
   thinking: 'chat-demo:thinking',
   search: 'chat-demo:search',
   siderCollapsed: 'chat-demo:sider-collapsed',
+  customModelEnabled: 'chat-demo:custom-model-enabled',
+  customBaseUrl: 'chat-demo:custom-base-url',
+  customModel: 'chat-demo:custom-model',
+  customApiKey: 'chat-demo:custom-api-key',
 } as const
 
 const read = (key: string) => {
@@ -89,11 +107,31 @@ const initialThemePreference = (): ThemePreference => {
 /** 未保存过时使用服务端默认音色 stella（海星） */
 const initialTtsVoice = (): TtsVoice => (read(KEYS.ttsVoice) === 'tide' ? 'tide' : 'stella')
 
+/** 规范化自定义地址：去空格与结尾斜杠，只接受 http(s)，非法则回退默认 */
+export const normalizeBaseUrl = (value: string): string => {
+  const trimmed = value.trim().replace(/\/+$/, '')
+  if (!trimmed) {
+    return DEFAULT_BASE_URL
+  }
+  try {
+    const url = new URL(trimmed)
+    return url.protocol === 'https:' || url.protocol === 'http:' ? trimmed : DEFAULT_BASE_URL
+  } catch {
+    return DEFAULT_BASE_URL
+  }
+}
+
+const initialBaseUrl = (): string => normalizeBaseUrl(read(KEYS.customBaseUrl) ?? DEFAULT_BASE_URL)
+
+const initialCustomModel = (): ChatModelId =>
+  read(KEYS.customModel) === 'deepseek-v4-pro' ? 'deepseek-v4-pro' : 'deepseek-flash'
+
 /**
  * 原生壳内 API Key 不进 localStorage：启动时由 hydrateApiKey() 从 Android Keystore 解密到内存。
  * 浏览器里保持原有行为，便于本地开发。
  */
 const initialApiKey = () => (hasNativeShell ? null : read(KEYS.apiKey))
+const initialCustomApiKey = () => (hasNativeShell ? null : read(KEYS.customApiKey))
 
 export const useSettings = create<Settings>(() => ({
   apiKey: initialApiKey(),
@@ -104,7 +142,29 @@ export const useSettings = create<Settings>(() => ({
   thinking: read(KEYS.thinking) === 'true',
   search: read(KEYS.search) === 'true',
   siderCollapsed: read(KEYS.siderCollapsed) === 'true',
+  customModelEnabled: read(KEYS.customModelEnabled) === 'true',
+  customBaseUrl: initialBaseUrl(),
+  customModel: initialCustomModel(),
+  customApiKey: initialCustomApiKey(),
 }))
+
+/** 实际生效的请求地址：自定义开启时用它，否则官方地址 */
+export const activeBaseUrl = (): string => {
+  const state = useSettings.getState()
+  return state.customModelEnabled ? state.customBaseUrl : DEFAULT_BASE_URL
+}
+
+/** 实际生效的模型：自定义开启时用它，否则 deepseek-flash */
+export const activeModel = (): ChatModelId => {
+  const state = useSettings.getState()
+  return state.customModelEnabled ? state.customModel : 'deepseek-flash'
+}
+
+/** 实际生效的 Key：自定义模式且填了自己的 Key 时优先 */
+export const activeApiKey = (): string => {
+  const state = useSettings.getState()
+  return (state.customModelEnabled && state.customApiKey) || state.apiKey || ''
+}
 
 export const setLocale = (locale: Locale) => {
   write(KEYS.locale, locale)
@@ -151,8 +211,42 @@ export const hydrateApiKey = async () => {
     return
   }
   write(KEYS.apiKey, null)
-  const apiKey = await nativeKeyStore.read()
-  useSettings.setState({ apiKey: apiKey || null })
+  write(KEYS.customApiKey, null)
+  const [apiKey, customApiKey] = await Promise.all([
+    nativeKeyStore.read(),
+    nativeKeyStore.readCustom(),
+  ])
+  useSettings.setState({ apiKey: apiKey || null, customApiKey: customApiKey || null })
+}
+
+export const setCustomModelEnabled = (customModelEnabled: boolean) => {
+  write(KEYS.customModelEnabled, String(customModelEnabled))
+  useSettings.setState({ customModelEnabled })
+}
+
+export const setCustomBaseUrl = (value: string) => {
+  const customBaseUrl = normalizeBaseUrl(value)
+  write(KEYS.customBaseUrl, customBaseUrl)
+  useSettings.setState({ customBaseUrl })
+}
+
+export const setCustomModel = (customModel: ChatModelId) => {
+  write(KEYS.customModel, customModel)
+  useSettings.setState({ customModel })
+}
+
+export const setCustomApiKey = (customApiKey: string | null) => {
+  if (hasNativeShell) {
+    if (customApiKey) {
+      void nativeKeyStore.saveCustom(customApiKey)
+    } else {
+      void nativeKeyStore.clearCustom()
+    }
+    write(KEYS.customApiKey, null)
+  } else {
+    write(KEYS.customApiKey, customApiKey)
+  }
+  useSettings.setState({ customApiKey })
 }
 
 export const setThinking = (thinking: boolean) => {

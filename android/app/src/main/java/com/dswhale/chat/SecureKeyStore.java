@@ -35,7 +35,8 @@ final class SecureKeyStore {
 
     private static final String TAG = "ChatDemoKeyStore";
     private static final String PREF_NAME = "shell_secure";
-    private static final String PREF_FIELD = "api_key";
+    private static final String FIELD_DEFAULT = "api_key";
+    private static final String FIELD_CUSTOM = "custom_api_key";
     private static final String KEY_ALIAS = "chatdemo_api_key_v1";
     private static final String TRANSFORMATION = "AES/GCM/NoPadding";
     private static final String KEYSTORE = "AndroidKeyStore";
@@ -50,7 +51,12 @@ final class SecureKeyStore {
 
     /** 读出明文；没有、损坏或被系统清除时返回 null。 */
     synchronized String get() {
-        String stored = preferences.getString(PREF_FIELD, null);
+        return get(FIELD_DEFAULT);
+    }
+
+    /** 按字段读取（api_key / custom_api_key）。 */
+    synchronized String get(String field) {
+        String stored = preferences.getString(field, null);
         if (stored == null || stored.isEmpty()) {
             return null;
         }
@@ -75,6 +81,10 @@ final class SecureKeyStore {
 
     /** 加密保存；传空值等同于清除。 */
     synchronized void save(String apiKey) {
+        save(FIELD_DEFAULT, apiKey);
+    }
+
+    synchronized void save(String field, String apiKey) {
         if (apiKey == null || apiKey.isEmpty()) {
             clear();
             return;
@@ -88,7 +98,7 @@ final class SecureKeyStore {
             System.arraycopy(iv, 0, blob, 0, iv.length);
             System.arraycopy(cipherText, 0, blob, iv.length, cipherText.length);
             preferences.edit()
-                    .putString(PREF_FIELD, Base64.encodeToString(blob, Base64.NO_WRAP))
+                    .putString(field, Base64.encodeToString(blob, Base64.NO_WRAP))
                     .apply();
         } catch (Exception error) {
             Log.e(TAG, "failed to encrypt API key", error);
@@ -97,7 +107,25 @@ final class SecureKeyStore {
 
     /** 只删密文，保留 Keystore 里的密钥（下次保存直接复用）。 */
     synchronized void clear() {
-        preferences.edit().remove(PREF_FIELD).apply();
+        clear(FIELD_DEFAULT);
+    }
+
+    /** 按字段清除。 */
+    synchronized void clear(String field) {
+        preferences.edit().remove(field).apply();
+    }
+
+    /** 自定义模型的 Key（与主 Key 分开存）。 */
+    synchronized String getCustom() {
+        return get(FIELD_CUSTOM);
+    }
+
+    synchronized void saveCustom(String apiKey) {
+        save(FIELD_CUSTOM, apiKey);
+    }
+
+    synchronized void clearCustom() {
+        clear(FIELD_CUSTOM);
     }
 
     private SecretKey secretKey() throws Exception {
