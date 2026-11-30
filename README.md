@@ -10,7 +10,7 @@
 |---|---|
 | 应用名（中文） | **DS鱼聊** |
 | 应用名（英文/工程） | chat-demo-mobile（包名 `com.dswhale.chat`，仓库名保持英文） |
-| 版本 | 1.2.0（versionCode 5） |
+| 版本 | 1.2.1（versionCode 6） |
 | 语言 | **默认简体中文**，设置里可切 English |
 | 屏幕 | 320–800 dp 实测（见 §5），≥768 dp 自动双栏 |
 | 形态 | 纯本地静态资源（无自有后端），直连 `https://api.deepseek.com` |
@@ -187,7 +187,7 @@ git diff --no-index web/src/app/App.tsx .upstream/src/chat-demo-main/src/app/App
 
 ## 6. 验证记录
 
-**产物**：`dist/chat-demo-mobile-release.apk`，2.76 MB，SHA256 `6ED5935B…8BD78BE3`（v1.2.0）。
+**产物**：`dist/chat-demo-mobile-release.apk`，2.76 MB，SHA256 `AD86AD6C…3255ED4`（v1.2.1）。
 
 第二轮复查（稳定性 / 性能 / 数据 / 清理）的完整结论、实测数字与复现命令见
 [**docs/review-round2.md**](docs/review-round2.md)。
@@ -282,7 +282,7 @@ git diff --no-index web/src/app/App.tsx .upstream/src/chat-demo-main/src/app/App
 
 ## 10. 自定义模型（v1.2.0）
 
-设置 → 通用设置 → 自定义模型：
+设置 → 数据管理 → 输入 API Key 下方的「自定义模型」：
 
 | 开关状态 | 行为 |
 |---|---|
@@ -293,3 +293,15 @@ git diff --no-index web/src/app/App.tsx .upstream/src/chat-demo-main/src/app/App
 - Base URL 会做规范化（去空格与结尾斜杠，只接受 http/https，非法回退官方地址）
 - 自定义模式会把 CSP 的 `connect-src` 放宽到任意 https（否则无法访问自建端点）；默认模式仍只放行 DeepSeek 与 GitHub
 - 语音（ASR/TTS）始终走官方地址，不跟随自定义 Base URL
+
+---
+
+## 11. 上传菜单与输入框（v1.2.1）
+
+- 输入框右侧由「回形针」改为 **＋**：弹出 拍照 / 相册 / 文件 三个入口
+  - 拍照：`<input capture="environment">`，直接调相机
+  - 相册：`accept="image/*"` 多选
+  - 文件：原有白名单（PDF/Office/文本/代码等）
+- 语音输入与上传都依赖 API Key：没有可用 Key 时点击会弹 toast「请先在设置中填写 API Key」并打开设置，
+  不再"莫名其妙跳设置"
+- 「自定义模型」从通用设置移到 **数据管理 → 输入 API Key 下方**

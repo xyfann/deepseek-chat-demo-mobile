@@ -118,7 +118,6 @@ const SettingsContent = ({
               <LocaleSetting />
               <TtsVoiceSetting />
               <LocationSetting />
-              <CustomModelSetting />
             </>
           ) : section === 'about' ? (
             <AboutSection />
@@ -127,6 +126,7 @@ const SettingsContent = ({
               <ApiKeyField editor={apiKeyEditor} />
               {/* 移动端的「确定」紧跟在 Key 输入框下方，避免滚到底部去点 */}
               {isMobile ? <ApiKeyConfirm editor={apiKeyEditor} /> : null}
+              <CustomModelSetting />
               <ImportHistory historyImport={historyImport} disabled={historyBusy} />
               <ExportHistory disabled={historyBusy} />
               <ClearCache disabled={historyBusy} />

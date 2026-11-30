@@ -333,6 +333,47 @@ export const IconInfoOutline16 = () => (
   </svg>
 )
 
+export const IconPlusOutline16 = () => (
+  <svg width={16} height={16} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M8 3.2V12.8" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" />
+    <path d="M3.2 8H12.8" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" />
+  </svg>
+)
+
+export const IconCameraOutline16 = () => (
+  <svg width={16} height={16} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path
+      d="M2.4 5.6c0-.66.54-1.2 1.2-1.2h1.3l.8-1.2h4.6l.8 1.2h1.3c.66 0 1.2.54 1.2 1.2v6c0 .66-.54 1.2-1.2 1.2H3.6c-.66 0-1.2-.54-1.2-1.2v-6Z"
+      stroke="currentColor"
+      strokeWidth={1.4}
+      strokeLinejoin="round"
+    />
+    <circle cx="8" cy="8.4" r="2.2" stroke="currentColor" strokeWidth={1.4} />
+  </svg>
+)
+
+export const IconImageOutline16 = () => (
+  <svg width={16} height={16} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect
+      x="2.4"
+      y="3.2"
+      width="11.2"
+      height="9.6"
+      rx="1.6"
+      stroke="currentColor"
+      strokeWidth={1.4}
+    />
+    <circle cx="6" cy="6.6" r="1.1" fill="currentColor" />
+    <path
+      d="M3.4 11.2 6.8 8.4c.3-.24.7-.24 1 0l1.3 1.1 1.4-1.2c.3-.26.75-.25 1.04.02l1.1 1.06"
+      stroke="currentColor"
+      strokeWidth={1.4}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+)
+
 export const IconWarningOutline16 = () => (
   <svg width={14} height={14} viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
     <g clipPath="url(#clip0_44547_450044)">

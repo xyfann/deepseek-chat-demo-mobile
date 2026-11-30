@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { activeApiKey } from '../../services/settings.js'
+import { showToast } from '../base/toastState.js'
 
 /** 设置弹窗的分组：通用设置 / 数据管理 / 关于 */
 export type SettingsSection = 'general' | 'data' | 'about'
@@ -20,6 +21,8 @@ export const ensureApiKey = () => {
   if (activeApiKey()) {
     return true
   }
+  // 说明为什么弹设置，避免用户以为点错按钮
+  showToast({ key: 'apiKeyRequired', type: 'error' })
   openSettings('data')
   return false
 }

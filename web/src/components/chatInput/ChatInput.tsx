@@ -1,12 +1,16 @@
 import clsx from 'clsx'
 import { memo, useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import {
+  IconCameraOutline16,
   IconGlobeLanguageOutline14,
+  IconImageOutline16,
   IconPaperclipOutline16,
+  IconPlusOutline16,
   IconSendOutline16,
   IconStopFill16,
   IconThinkOutline14,
 } from '../base/icons.js'
+import { Menu } from '../base/Menu.js'
 import { activeApiKey, setSearch, setThinking, useSettings } from '../../services/settings.js'
 import { useIsMobile } from '../../app/viewport.js'
 import { sendMessage, stopReply, useChatStore } from '../../services/chat/store.js'
@@ -54,6 +58,8 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
   const isMobile = useIsMobile()
   const search = useSettings((state) => state.search)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const cameraInputRef = useRef<HTMLInputElement>(null)
+  const albumInputRef = useRef<HTMLInputElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const togglesRef = useRef<HTMLDivElement>(null)
 
@@ -241,13 +247,72 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
               }
             }}
           />
-          <IconButton
-            size="m"
-            tone="primary"
-            icon={<IconPaperclipOutline16 />}
-            tooltip={t('uploadFile')}
-            disabled={importingHistory}
-            onClick={() => ensureApiKey() && fileInputRef.current?.click()}
+          <Menu
+            options={[
+              {
+                key: 'camera',
+                label: t('uploadCamera'),
+                icon: <IconCameraOutline16 />,
+                onSelect: () => {
+                  if (ensureApiKey()) {
+                    cameraInputRef.current?.click()
+                  }
+                },
+              },
+              {
+                key: 'album',
+                label: t('uploadAlbum'),
+                icon: <IconImageOutline16 />,
+                onSelect: () => {
+                  if (ensureApiKey()) {
+                    albumInputRef.current?.click()
+                  }
+                },
+              },
+              {
+                key: 'file',
+                label: t('uploadDocument'),
+                icon: <IconPaperclipOutline16 />,
+                onSelect: () => {
+                  if (ensureApiKey()) {
+                    fileInputRef.current?.click()
+                  }
+                },
+              },
+            ]}
+          >
+            {({ toggle }) => (
+              <IconButton
+                size="m"
+                tone="primary"
+                icon={<IconPlusOutline16 />}
+                tooltip={t('uploadFile')}
+                disabled={importingHistory}
+                onClick={toggle}
+              />
+            )}
+          </Menu>
+          <input
+            ref={cameraInputRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            hidden
+            onChange={(event) => {
+              acceptFiles(Array.from(event.target.files ?? []))
+              event.target.value = ''
+            }}
+          />
+          <input
+            ref={albumInputRef}
+            type="file"
+            accept="image/*"
+            multiple
+            hidden
+            onChange={(event) => {
+              acceptFiles(Array.from(event.target.files ?? []))
+              event.target.value = ''
+            }}
           />
           <input
             ref={fileInputRef}
