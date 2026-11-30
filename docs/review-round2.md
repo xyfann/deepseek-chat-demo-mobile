@@ -194,13 +194,13 @@ chat-demo 的 `deleteFile()`（`DELETE /anthropic/v1/files/{id}`）是**死代�
 
 # 安装 + 附加 CDP（debug 包）
 adb install -r dist\chat-demo-mobile-debug.apk
-adb shell am start -n com.chatdemo.mobile.debug/com.chatdemo.mobile.MainActivity
-$pid = adb shell pidof com.chatdemo.mobile.debug
+adb shell am start -n com.dswhale.chat.debug/com.dswhale.chat.MainActivity
+$pid = adb shell pidof com.dswhale.chat.debug
 adb forward tcp:9222 localabstract:webview_devtools_remote_$pid
 
 # storage / 残留
 node device-eval.cjs snippets/inspect-db.js
-adb shell run-as com.chatdemo.mobile.debug du -sk /data/data/com.chatdemo.mobile.debug/*
+adb shell run-as com.dswhale.chat.debug du -sk /data/data/com.dswhale.chat.debug/*
 
 # 键盘
 node device-tap.cjs 206 614
@@ -276,7 +276,7 @@ main.tsx 在启动时无条件 ensureKatex()，会立刻加载 KaTeX 的 JS（�
 
 其它检查：
 
-- 空闲 CPU：	op 采样 com.chatdemo.mobile 为 **0.0%**，无轮询、无定时器空转
+- 空闲 CPU：	op 采样 com.dswhale.chat 为 **0.0%**，无轮询、无定时器空转
 - 无前台服务/唤醒锁，切后台 webView.onPause()
 - 启动图有 8 s 兜底，不会永久停留
 

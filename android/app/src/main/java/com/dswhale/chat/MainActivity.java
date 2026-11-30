@@ -1,4 +1,4 @@
-package com.chatdemo.mobile;
+package com.dswhale.chat;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
@@ -311,6 +311,9 @@ public final class MainActivity extends Activity {
                 return;
             case "cacheSize":
                 runOnKeyThread(() -> sendReply(reply, replyId, true, String.valueOf(cacheSizeBytes())));
+                return;
+            case "version":
+                sendReply(reply, replyId, true, BuildConfig.VERSION_NAME);
                 return;
             case "clearCache":
                 runOnKeyThread(() -> {
@@ -837,6 +840,11 @@ public final class MainActivity extends Activity {
         @JavascriptInterface
         public void ready() {
             runOnUiThread(MainActivity.this::hideSplash);
+        }
+
+        @JavascriptInterface
+        public String version() {
+            return BuildConfig.VERSION_NAME;
         }
     }
 }

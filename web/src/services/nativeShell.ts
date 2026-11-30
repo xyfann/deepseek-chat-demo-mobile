@@ -29,6 +29,7 @@ type LegacyShell = {
   clearApiKey(): void
   cacheSize(): string
   clearCache(): string
+  version(): string
   ready(): void
 }
 
@@ -78,6 +79,8 @@ const request = (method: string, params?: string): Promise<string | null> => {
         return Promise.resolve(legacyShell.cacheSize())
       case 'clearCache':
         return Promise.resolve(legacyShell.clearCache())
+      case 'version':
+        return Promise.resolve(legacyShell.version())
       case 'ready':
         legacyShell.ready()
         return Promise.resolve(null)
@@ -123,6 +126,12 @@ export const notifyTheme = (theme: 'light' | 'dark') => {
     return
   }
   void request('theme', theme)
+}
+
+/** 读取原生侧的 versionName（设置里的「关于」用）；浏览器环境返回 null */
+export const nativeVersion = async (): Promise<string | null> => {
+  const value = await request('version')
+  return value && value.trim() ? value.trim() : null
 }
 
 /** 网页缓存（HTTP 缓存 / 图片 / 代码缓存）的占用与清理；浏览器环境下不可用 */

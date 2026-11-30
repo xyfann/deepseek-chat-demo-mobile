@@ -31,7 +31,7 @@ const CSP = [
   "font-src 'self' data:",
   "media-src 'self' blob: data:",
   "worker-src 'self' blob:",
-  "connect-src 'self' https://api.deepseek.com",
+  "connect-src 'self' https://api.deepseek.com https://api.github.com",
   "frame-src 'none'",
   "object-src 'none'",
   "base-uri 'none'",

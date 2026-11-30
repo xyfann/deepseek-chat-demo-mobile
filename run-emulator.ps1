@@ -70,7 +70,7 @@ if (-not $NoInstall) {
     if (-not (Test-Path $apkPath)) { throw "找不到 APK：$apkPath" }
     Write-Host "安装 $apkPath ..." -ForegroundColor Cyan
     & $adb install -r $apkPath
-    & $adb shell am start -n com.chatdemo.mobile/.MainActivity | Out-Null
+    & $adb shell am start -n com.dswhale.chat/.MainActivity | Out-Null
 }
 
 Write-Host ""

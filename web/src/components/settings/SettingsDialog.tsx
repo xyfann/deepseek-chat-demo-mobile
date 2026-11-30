@@ -5,6 +5,7 @@ import {
   IconDataOutline16,
   IconDownloadOutline16,
   IconFollowsystemOutline16,
+  IconInfoOutline16,
   IconLightOutline16,
   IconLoadingOutline16,
   IconSettingsOutline16,
@@ -29,7 +30,8 @@ import {
   type ThemePreference,
 } from '../../services/settings.js'
 import { useTranslate, type TranslationKey, type TranslationMessage } from '../../i18n/index.js'
-import { hasNativeShell, nativeCache } from '../../services/nativeShell.js'
+import { hasNativeShell, nativeCache, nativeVersion } from '../../services/nativeShell.js'
+import { compareVersions, fetchLatestRelease, RELEASE_PAGE } from '../../services/updates.js'
 import { formatBytes } from '../../utils/format.js'
 import { Button } from '../base/Button.js'
 import { Modal } from '../base/Modal.js'
@@ -56,6 +58,7 @@ const sections: { value: SettingsSection; label: TranslationKey; icon: ReactNode
     icon: <IconSettingsOutline16 />,
   },
   { value: 'data', label: 'settingDialogAsideDataOptionLabel', icon: <IconDataOutline16 /> },
+  { value: 'about', label: 'settingDialogAsideAboutOptionLabel', icon: <IconInfoOutline16 /> },
 ]
 
 const SettingsContent = ({
@@ -109,6 +112,8 @@ const SettingsContent = ({
               <TtsVoiceSetting />
               <LocationSetting />
             </>
+          ) : section === 'about' ? (
+            <AboutSection />
           ) : (
             <>
               <ApiKeyField editor={apiKeyEditor} />
@@ -680,5 +685,108 @@ const ClearCache = ({ disabled }: { disabled: boolean }) => {
         </Button>
       }
     />
+  )
+}
+
+/**
+ * 关于：版本、检查更新、非官方声明、项目主页。
+ * 更新检查直接读 GitHub Releases；下载走系统浏览器（WebView 不下载 APK）。
+ */
+const AboutSection = () => {
+  const t = useTranslate()
+  const [version, setVersion] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [latest, setLatest] = useState<{ version: string; url: string } | null>(null)
+  const [status, setStatus] = useState<Status>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    void nativeVersion().then((value) => {
+      if (!cancelled) {
+        setVersion(value ?? '')
+      }
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const check = async () => {
+    if (busy) {
+      return
+    }
+    setBusy(true)
+    setStatus(null)
+    setLatest(null)
+    try {
+      const release = await fetchLatestRelease()
+      if (!version || compareVersions(release.version, version) > 0) {
+        setLatest(release)
+        setStatus({ key: 'updateAvailable', params: { version: `v${release.version}` } })
+      } else {
+        setStatus({ key: 'updateLatest', params: { version: `v${version}` } })
+      }
+    } catch (error) {
+      setStatus({
+        key: 'updateFailed',
+        params: { message: error instanceof Error ? error.message : String(error) },
+        error: true,
+      })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <>
+      <SettingCell
+        label={t('aboutVersionLabel')}
+        description={version ? `v${version}` : t('aboutVersionUnknown')}
+        status={status}
+        action={
+          latest ? (
+            <Button
+              variant="outlined"
+              size="m"
+              className={styles.cellButton}
+              onClick={() => window.open(latest.url, '_blank', 'noopener')}
+            >
+              {t('updateDownload')}
+            </Button>
+          ) : (
+            <Button
+              variant="outlined"
+              size="m"
+              className={styles.cellButton}
+              disabled={busy}
+              onClick={() => void check()}
+            >
+              {busy ? t('checkingUpdate') : t('checkUpdate')}
+            </Button>
+          )
+        }
+      />
+      <SettingCell
+        label={t('aboutUnofficialTitle')}
+        description={t('aboutUnofficial')}
+        status={null}
+        action={null}
+      />
+      <SettingCell label={t('aboutIconCredit')} status={null} action={null} />
+      <SettingCell
+        label={t('aboutRepoLabel')}
+        status={null}
+        action={
+          <Button
+            variant="outlined"
+            size="m"
+            className={styles.cellButton}
+            onClick={() => window.open(RELEASE_PAGE, '_blank', 'noopener')}
+          >
+            {t('aboutRepoAction')}
+          </Button>
+        }
+      />
+    </>
   )
 }

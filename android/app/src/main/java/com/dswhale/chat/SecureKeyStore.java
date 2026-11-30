@@ -1,4 +1,4 @@
-package com.chatdemo.mobile;
+package com.dswhale.chat;
 
 import android.content.Context;
 import android.content.SharedPreferences;

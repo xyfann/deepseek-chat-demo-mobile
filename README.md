@@ -1,28 +1,37 @@
-# DeepSeek chat-demo-mobile App
+# DS鱼聊
+
+> **非官方客户端**：本项目由个人开发，与 DeepSeek（深度求索）**没有任何官方关系**，
+> 未获其授权或背书。API Key 由使用者自备，费用由使用者自己的 DeepSeek 账户承担。
 
 把 [deepseek-ai/chat-demo](https://github.com/deepseek-ai/chat-demo)（MIT）打包成安卓 App 的**极简原生壳**：
 一个 `WebView` + 一条按 origin 锁定的 JS 桥 + Android Keystore 存 API Key。
 
-- 应用名：**DeepSeek chat-demo-mobile App**
-- 包名：`com.chatdemo.mobile`
-- 版本：1.0.1（versionCode 2）
-- 语言：**默认简体中文**（设置里可切换 English），不跟随系统语言
-- 屏幕：320–800 dp 宽度实测（见 §5），≥768 dp 自动切桌面双栏布局
-- 形态：纯本地静态资源（无自有后端），直连 `https://api.deepseek.com`
+| 项目 | 值 |
+|---|---|
+| 应用名（中文） | **DS鱼聊** |
+| 应用名（英文/工程） | chat-demo-mobile（包名 `com.dswhale.chat`，仓库名保持英文） |
+| 版本 | 1.1.0（versionCode 4） |
+| 语言 | **默认简体中文**，设置里可切 English |
+| 屏幕 | 320–800 dp 实测（见 §5），≥768 dp 自动双栏 |
+| 形态 | 纯本地静态资源（无自有后端），直连 `https://api.deepseek.com` |
+| 图标 | 蓝底白鲸：AI 生成草图（Seedream）→ 前景位图 + 主题图标矢量化 |
 
 ## 下载
 
 - 最新 APK：<https://github.com/xyfann/deepseek-chat-demo-mobile/releases/latest>
 - 手机安装后先进「设置」填自己的 API Key（加密保存在系统密钥库）
 - 需要「安装未知应用」权限；升级覆盖安装即可，聊天记录保留
+- 换版本：设置 → **关于 → 检查更新**，会直接读 GitHub Releases 比较版本
 
 ```
 deepseek-chat-demo-mobile/
-├── web/        # chat-demo 的 fork（改动集中在 16 个源文件 + 2 处构建配置，见「与上游的差异」）
-├── android/    # 原生壳：1 个 Activity + 2 个辅助类 + 13 个资源文件（Java 共约 850 行）
-├── build.ps1   # 一条命令：web 构建 → 同步 assets → 签名 → APK
-├── docs/       # 模拟器实拍截图
-└── dist/       # 产物 APK
+├── web/              # chat-demo 的 fork（改动集中见「与上游的差异」）
+├── android/          # 原生壳：1 个 Activity + 2 个辅助类 + 资源（Java 约 860 行）
+├── build.ps1         # 一条命令：web 构建 → 同步 assets → 签名 → APK
+├── run-emulator.ps1  # 启动带窗口的模拟器，用鼠标操作
+├── sync-upstream.ps1 # 跟进上游 chat-demo 的更新
+├── docs/             # 实拍截图与复查报告
+└── dist/             # 产物 APK
 ```
 
 | 启动图 | 首次引导（无 Key） | 欢迎页（Key 已存） |
@@ -66,7 +75,37 @@ SDK / Gradle 位置可用 `-AndroidSdk` / `-Gradle` 指定，或设 `ANDROID_HOM
 
 ---
 
-## 2. API Key 安全模型
+## 2. 跟进上游 chat-demo 的更新
+
+上游仓库有新提交时，用脚本做**文件级同步**（我们的代码在 `web/` 子目录，直接 `git merge` 会因目录不同而冲突）：
+
+```powershell
+.\sync-upstream.ps1 -DryRun   # 先看会改什么，不写任何文件
+.\sync-upstream.ps1           # 应用更新，并自动跑 tsc + build
+```
+
+规则：
+
+| 情况 | 处理 |
+|---|---|
+| 上游新增文件 / 我们没改过的文件 | 直接覆盖为上游版本（统一按 LF 写入） |
+| 我们改过的 19 个文件（桥接、默认中文、长会话、设置页等） | **不覆盖**，列出上游版本路径，人工合并 |
+| 上游删掉了的文件 | 只提示，不自动删 |
+
+手动合并时的对照命令（脚本会在输出里直接打印）：
+
+```powershell
+git diff --no-index web/src/app/App.tsx .upstream/src/chat-demo-main/src/app/App.tsx
+```
+
+合并完的发布流程：改 `android/app/build.gradle.kts` 的 `versionCode/versionName` → `.\build.ps1` →
+`git commit` → `gh release create`。App 内「关于 → 检查更新」会自动读到新版本。
+
+> 脚本用 **规范化后的内容（CRLF→LF）** 比较，避免 Windows 工作区把 148 个文件全部误报为"已修改"。
+
+---
+
+## 3. API Key 安全模型
 
 ### 2.1 数据流
 
@@ -104,7 +143,7 @@ SDK / Gradle 位置可用 `-AndroidSdk` / `-Gradle` 指定，或设 `ANDROID_HOM
 
 ---
 
-## 3. 流畅度
+## 4. 流畅度
 
 | 手段 | 效果 |
 |---|---|
@@ -118,40 +157,46 @@ SDK / Gradle 位置可用 `-AndroidSdk` / `-Gradle` 指定，或设 `ANDROID_HOM
 
 ---
 
-## 4. 与上游 chat-demo 的差异（web/）
+## 5. 与上游 chat-demo 的差异（web/）
 
 | 文件 | 改动 | 原因 |
 |---|---|---|
-| `src/services/nativeShell.ts` | 新增 | 桥接：消息通道 / 同步回退 / 缓存统计与清理 / 主题同步 |
-| `src/services/settings.ts` | 改 `apiKey` 读写 | Key 在壳内走 Keystore，不写 localStorage；新增 `hydrateApiKey()` |
-| `src/services/chat/drafts.ts` | 草稿文本落 localStorage | 安卓进程被回收是常态，不能让已输入的文字凭空消失 |
-| `src/services/api/errors.ts` | 新增 `isContextOverflow()` | 上下文超限不再是看不懂的英文报错 |
+| `src/services/nativeShell.ts` | 新增 | 桥接：消息通道 / 同步回退 / 缓存统计与清理 / 主题同步 / 版本号 |
+| `src/services/updates.ts` | 新增 | 读取 GitHub Releases 最新版本并比较 |
+| `src/services/settings.ts` | 默认中文；`apiKey` 走 Keystore | Key 不写 localStorage；新增 `hydrateApiKey()` |
+| `src/services/chat/drafts.ts` | 草稿文本落 localStorage | 进程被回收不丢已输入文字 |
+| `src/services/api/errors.ts` | 新增 `isContextOverflow()` | 上下文超限给出可执行提示 |
 | `src/services/chat/store.ts` | 超限错误映射为中文提示 | 同上 |
-| `src/components/messages/MessageList.tsx` | 只挂载最近 60 条 + 「显示更早」 | 长会话首屏不再解析上百条 Markdown |
-| `src/components/settings/SettingsDialog.tsx` | 新增「清除缓存」行 | 暴露缓存占用并一键清理 |
+| `src/components/messages/MessageList.tsx` + `.module.css` | 只挂载最近 60 条 + 「显示更早」 | 长会话首屏不卡 |
+| `src/components/settings/SettingsDialog.tsx` | 清除缓存 / 关于（版本、检查更新、非官方声明） | 可维护、可自查 |
+| `src/components/settings/ApiKeyField.tsx` | 固定长度掩码 + 保存反馈 + 确定按钮位置 | 不暴露长度、避免误触「上传」 |
+| `src/components/settings/settingsDialogState.ts` | 增加「关于」分组 | 同上 |
+| `src/components/base/icons.tsx` | 新增 `IconInfoOutline16` | 关于页图标 |
 | `src/utils/format.ts` | 新增 `formatBytes()` | 缓存占用展示 |
-| `src/app/App.tsx` | 启动时 await `hydrateApiKey()`；注册 `__shellBack`；首屏后 `notifyShellReady()` | 避免误判无 Key；返回键先关浮层；收起启动图 |
+| `src/app/App.tsx` | 启动 await `hydrateApiKey()`；注册 `__shellBack`；首屏 `notifyShellReady()` | 避免误判无 Key、返回键、收起启动图 |
 | `src/app/theme.ts` | `applyTheme` 后 `notifyTheme()` | 状态栏跟随应用内主题 |
-| `src/components/settings/ApiKeyField.tsx` | 固定长度掩码 + "已加密保存"提示 | 不暴露 Key 长度，明示存储位置 |
-| `src/index.html` / `rspack.config.ts` / `src/icon.svg` | `viewport-fit=cover`、CSP、favicon、`publicPath: ''`、相对资源 | WebView 安全上下文与相对路径 |
-| `src/i18n/{zh,en}.ts` | 新增文案（安全提示、超限、缓存、更早消息）、`appName` | 产品名与新能力 |
+| `src/main.tsx` | 去掉启动时 KaTeX 预加载 | 冷启动 2.9s → 1.6s |
+| `src/index.html` / `rspack.config.ts` | `viewport-fit`、CSP（含 `api.github.com`）、`publicPath: ''` | WebView 安全上下文与更新检查 |
+| `src/icon.svg` | 换成蓝底白鲸 | 与新图标一致 |
+| `src/i18n/{zh,en}.ts` | 新增文案（关于、更新、安全、缓存）、`appName` | 产品名与新能力 |
+| `package.json` | 名称改为 `deepseek-chat-demo-mobile-web` | 与仓库区分 |
 
-其余 150+ 文件与上游一致，便于后续 `git diff` 跟进上游更新。
+其余 150+ 文件与上游一致；`sync-upstream.ps1` 依靠这份清单区分"可直接覆盖"与"必须人工合并"。
 
 ---
 
-## 5. 验证记录
+## 6. 验证记录
 
-**产物**：`dist/chat-demo-mobile-release.apk`，2.68 MB，SHA256 `A201CD0D…136E60`。
+**产物**：`dist/chat-demo-mobile-release.apk`，2.76 MB，SHA256 `4D382B73…5223EC`（v1.1.0）。
 
 第二轮复查（稳定性 / 性能 / 数据 / 清理）的完整结论、实测数字与复现命令见
 [**docs/review-round2.md**](docs/review-round2.md)。
 
 **静态校验**（aapt2 / apksigner）：
 
-- `package com.chatdemo.mobile`、`versionName 1.0.0`、`minSdk 26`、`targetSdk 35`
+- `package com.dswhale.chat`、`versionName 1.1.0`、`minSdk 26`、`targetSdk 35`
 - 权限恰好 3 个：`INTERNET`、`RECORD_AUDIO`、`MODIFY_AUDIO_SETTINGS`
-- 启动 Activity `com.chatdemo.mobile.MainActivity`，label `DeepSeek chat-demo-mobile App`
+- 启动 Activity `com.dswhale.chat.MainActivity`，label `DS鱼聊`
 - 签名证书 `CN=chat-demo-mobile`（本地生成，非 debug key）
 - APK 内**没有** `.jks` / `keystore.properties` / `local.properties`；`assets/www` 共 154 个文件
 
@@ -199,7 +244,7 @@ SDK / Gradle 位置可用 `-AndroidSdk` / `-Gradle` 指定，或设 `ANDROID_HOM
 
 截图：`docs/screenshot-320dp.png`、`docs/screenshot-800dp.png`。
 
-## 6. 已知限制
+## 7. 已知限制
 
 1. **后台会被冻结**：没有前台服务，App 切到后台后 WebView 的 SSE 可能被系统挂起，长回答会中断
    （回前台后 chat-demo 会标记为中断，可「继续生成」）。需要后台续写应加 `dataSync` 前台服务。
@@ -218,7 +263,7 @@ SDK / Gradle 位置可用 `-AndroidSdk` / `-Gradle` 指定，或设 `ANDROID_HOM
 
 ---
 
-## 7. 发布注意
+## 8. 发布注意
 
 - **商标**：可以对齐交互与视觉，但不要使用 DeepSeek 的名称/Logo/图标，也不要暗示官方合作。
   上架前建议改名换图标（本仓库的图标是自绘的几何气泡，不含官方元素）。
@@ -229,7 +274,7 @@ SDK / Gradle 位置可用 `-AndroidSdk` / `-Gradle` 指定，或设 `ANDROID_HOM
 
 ---
 
-## 8. 许可
+## 9. 许可
 
 `web/` 继承上游 chat-demo 的 MIT 许可（见 `web/LICENSE`），构建产物中会附带一份。
 原生壳代码同样以 MIT 发布。
